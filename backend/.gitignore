@@ -1,0 +1,18 @@
+# Entorno virtual y cachés de Python
+/.venv/
+__pycache__/
+*.py[cod]
+
+# Variables de entorno locales
+.env
+.env.*
+!.env.example
+
+# Evidencias de pruebas y copias de PostgreSQL
+/.qa/
+/backups/
+*.dump
+*.backup
+
+# Herramientas locales
+/.codex/

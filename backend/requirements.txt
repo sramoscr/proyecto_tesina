@@ -1,0 +1,13 @@
+Django>=5.2,<5.3
+djangorestframework>=3.16,<3.17
+djangorestframework-simplejwt>=5.5,<6
+drf-spectacular[sidecar]>=0.28,<0.30
+psycopg[binary]>=3.2,<4
+python-dotenv>=1.1,<2
+openpyxl>=3.1,<4
+rapidfuzz>=3.10,<4
+pypdf>=6,<7
+Pillow>=11,<13
+reportlab>=4.4,<5
+fhir.resources==6.1.0
+pydantic>=1.10.17,<2

@@ -1,0 +1,2633 @@
+openapi: 3.0.3
+info:
+  title: Centro de Salud Villa del Norte
+  version: 1.0.0
+  description: API de demostración. Usa exclusivamente datos ficticios.
+paths:
+  /api/v1/attachments/{id}/:
+    get:
+      operationId: api_v1_attachments_retrieve
+      description: El personal médico y el área responsable del examen pueden descargar
+        el archivo por el identificador del adjunto.
+      summary: Descargar adjunto de examen
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Exámenes y resultados
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/auth/logout/:
+    post:
+      operationId: api_v1_auth_logout_create
+      description: Envía el token de renovación para invalidarlo e impedir que se
+        use para obtener nuevos tokens de acceso.
+      summary: Cerrar sesión
+      tags:
+      - Autenticación y sesión
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenBlacklistRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenBlacklistRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenBlacklistRequest'
+        required: true
+      responses:
+        '200':
+          description: No response body
+  /api/v1/auth/me/:
+    get:
+      operationId: api_v1_auth_me_retrieve
+      description: Devuelve los datos de la cuenta autenticada y su rol. Requiere
+        haber completado el cambio inicial de contraseña.
+      summary: Consultar mi perfil
+      tags:
+      - Autenticación y sesión
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOutput'
+          description: ''
+  /api/v1/auth/password/:
+    post:
+      operationId: api_v1_auth_password_create
+      description: Con un token de acceso válido, envía la contraseña actual y la
+        nueva. Después del cambio, vuelve a iniciar sesión.
+      summary: Cambiar contraseña
+      tags:
+      - Autenticación y sesión
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+          description: ''
+  /api/v1/auth/refresh/:
+    post:
+      operationId: api_v1_auth_refresh_create
+      description: Envía un token de renovación vigente de una cuenta activa para
+        renovar el acceso a la API.
+      summary: Renovar token de acceso
+      tags:
+      - Autenticación y sesión
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RefreshInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RefreshInputRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshInput'
+          description: ''
+  /api/v1/auth/token/:
+    post:
+      operationId: api_v1_auth_token_create
+      description: Envía el usuario y la contraseña para obtener los tokens de acceso
+        y renovación. La respuesta indica si debes cambiar la contraseña.
+      summary: Iniciar sesión
+      tags:
+      - Autenticación y sesión
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginInputRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginOutput'
+          description: ''
+  /api/v1/deliveries/{id}/document/:
+    get:
+      operationId: api_v1_deliveries_document_retrieve
+      description: Farmacia descarga el comprobante PDF por el identificador de la
+        entrega firmada.
+      summary: Descargar comprobante de entrega
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Documentos PDF
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/diagnosis-codes/:
+    get:
+      operationId: api_v1_diagnosis_codes_list
+      description: El personal médico consulta el catálogo activo. Usa el parámetro
+        q para buscar por código o por palabras de la descripción.
+      summary: Buscar diagnósticos CIE-10
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Código CIE-10 o palabras de la descripción
+      tags:
+      - Catálogo CIE-10
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCodeOutputList'
+          description: ''
+  /api/v1/encounters/:
+    get:
+      operationId: api_v1_encounters_list
+      description: Admisión, triaje y personal médico pueden listar y filtrar atenciones.
+        Triaje solo ve las que están pendientes de su evaluación.
+      summary: Listar atenciones
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: patient_id
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: status
+        schema:
+          enum:
+          - triage
+          - consultation
+          - pending_results
+          - finished
+          type: string
+          minLength: 1
+        description: |-
+          * `triage` - En triaje
+          * `consultation` - En consulta
+          * `pending_results` - Resultados pendientes
+          * `finished` - Finalizada
+      tags:
+      - Atenciones y triaje
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEncounterSummaryList'
+          description: ''
+    post:
+      operationId: api_v1_encounters_create
+      description: Admisión envía el identificador del paciente para abrir una atención
+        pendiente de triaje.
+      summary: Abrir atención
+      tags:
+      - Atenciones y triaje
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EncounterOpenRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EncounterOpenRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EncounterOpenRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EncounterSummary'
+          description: ''
+  /api/v1/encounters/{id}/:
+    get:
+      operationId: api_v1_encounters_retrieve
+      description: Admisión, triaje y personal médico pueden consultar una atención
+        por su identificador. Los datos visibles dependen del rol.
+      summary: Consultar atención
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Atenciones y triaje
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EncounterSummary'
+          description: ''
+  /api/v1/encounters/{id}/draft/:
+    get:
+      operationId: api_v1_encounters_draft_retrieve
+      description: El personal médico consulta el borrador guardado de la atención.
+      summary: Consultar borrador clínico
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Consulta clínica
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DraftOutput'
+          description: ''
+    put:
+      operationId: api_v1_encounters_draft_update
+      description: El personal médico envía los datos de la consulta para crear o
+        reemplazar el borrador después del triaje.
+      summary: Guardar borrador clínico
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Consulta clínica
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsultationInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConsultationInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConsultationInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DraftOutput'
+          description: ''
+  /api/v1/encounters/{id}/fhir/:
+    get:
+      operationId: api_v1_encounters_fhir_retrieve
+      description: El personal médico obtiene la atención como un Bundle FHIR R4 con
+        los datos clínicos disponibles.
+      summary: Exportar atención en FHIR R4
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - fhir
+          - json
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Exportación FHIR
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/fhir+json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/encounters/{id}/notes/:
+    get:
+      operationId: api_v1_encounters_notes_list
+      description: El personal médico consulta las versiones firmadas de una atención,
+        ordenadas de la más reciente a la más antigua.
+      summary: Listar versiones de la nota clínica
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - Consulta clínica
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNoteOutputList'
+          description: ''
+    post:
+      operationId: api_v1_encounters_notes_create
+      description: El personal médico confirma la firma de demostración de su borrador.
+        Si el triaje está registrado y las órdenes tienen resultados, se crea una
+        versión firmada y se finaliza la atención.
+      summary: Firmar nota clínica
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Consulta clínica
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestSignatureRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TestSignatureRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TestSignatureRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteOutput'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+          description: ''
+  /api/v1/encounters/{id}/orders/:
+    get:
+      operationId: api_v1_encounters_orders_list
+      description: El personal médico consulta las órdenes de exámenes registradas
+        para una atención.
+      summary: Listar órdenes de una atención
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - Exámenes y resultados
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedExamOrderOutputList'
+          description: ''
+    post:
+      operationId: api_v1_encounters_orders_create
+      description: El personal médico envía el tipo y la descripción del examen durante
+        una consulta o atención pendiente. La atención queda pendiente de resultados.
+      summary: Solicitar examen
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Exámenes y resultados
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExamOrderInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExamOrderInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExamOrderInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamOrderOutput'
+          description: ''
+  /api/v1/encounters/{id}/triage/:
+    post:
+      operationId: api_v1_encounters_triage_create
+      description: El personal de triaje registra las mediciones de la atención. Al
+        guardarlas, la atención pasa a consulta.
+      summary: Registrar triaje
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Atenciones y triaje
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TriageRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TriageRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TriageRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Triage'
+          description: ''
+  /api/v1/notes/{id}/:
+    get:
+      operationId: api_v1_notes_retrieve
+      description: El personal médico consulta una versión firmada de la nota por
+        su identificador.
+      summary: Consultar nota clínica firmada
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Consulta clínica
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteOutput'
+          description: ''
+  /api/v1/notes/{id}/documents/{kind}/:
+    get:
+      operationId: api_v1_notes_documents_retrieve
+      description: El personal médico descarga la constancia de atención con care
+        o el descanso con leave cuando la nota firmada lo incluye.
+      summary: Descargar PDF de una nota clínica
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: kind
+        schema:
+          type: string
+        required: true
+      tags:
+      - Documentos PDF
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/orders/:
+    get:
+      operationId: api_v1_orders_list
+      description: El personal médico ve las órdenes de examen. Laboratorio, radiología
+        y ecografía ven las de su área. Puedes filtrar por estado con el parámetro
+        status.
+      summary: Consultar lista de trabajo de exámenes
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - completed
+          - requested
+      tags:
+      - Exámenes y resultados
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedExamOrderOutputList'
+          description: ''
+  /api/v1/orders/{id}/results/:
+    get:
+      operationId: api_v1_orders_results_list
+      description: El personal médico y el área de exámenes correspondiente consultan
+        las versiones de resultados y los datos de sus adjuntos.
+      summary: Listar resultados de un examen
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - Exámenes y resultados
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedExamResultOutputList'
+          description: ''
+    post:
+      operationId: api_v1_orders_results_create
+      description: El área responsable envía los archivos y la confirmación de firma
+        de demostración como formulario multipart. Los estudios de imagen requieren
+        interpretación. Se guarda una nueva versión.
+      summary: Registrar resultado de examen
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Exámenes y resultados
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExamResultInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamResultOutput'
+          description: ''
+  /api/v1/patients/:
+    get:
+      operationId: api_v1_patients_list
+      description: Lista pacientes para admisión y personal médico. Usa el parámetro
+        de búsqueda para localizar un registro.
+      summary: Buscar pacientes
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Nombre, apellido, documento o código HC
+      tags:
+      - Pacientes y admisión
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPatientOutputList'
+          description: ''
+    post:
+      operationId: api_v1_patients_create
+      description: Admisión registra los datos del paciente. Se permite un alta provisional
+        sin documento. Una coincidencia aproximada requiere una justificación para
+        continuar.
+      summary: Registrar paciente
+      tags:
+      - Pacientes y admisión
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientInputRequest'
+            examples:
+              AltaProvisionalFicticia:
+                value:
+                  first_name: Elena
+                  last_name: Vera Ramos
+                  birth_date: '1995-05-15'
+                  sex: female
+                  nationality: Peruana
+                  address: Av. Ficticia 100
+                  coverage: SIS
+                summary: Alta provisional ficticia
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatientInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatientInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientOutput'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DuplicateConflict'
+          description: ''
+  /api/v1/patients/{id}/:
+    get:
+      operationId: api_v1_patients_retrieve
+      description: Admisión y personal médico pueden consultar la ficha del paciente
+        por su identificador.
+      summary: Consultar paciente
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Pacientes y admisión
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientOutput'
+          description: ''
+    patch:
+      operationId: api_v1_patients_partial_update
+      description: Admisión envía los campos que desea modificar. Si cambia la identidad,
+        se vuelven a comprobar las coincidencias.
+      summary: Actualizar datos de un paciente
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Pacientes y admisión
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPatientInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPatientInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPatientInputRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientOutput'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DuplicateConflict'
+          description: ''
+  /api/v1/patients/duplicates/:
+    post:
+      operationId: api_v1_patients_duplicates_create
+      description: Admisión envía nombres, apellidos y fecha de nacimiento, además
+        del documento si está disponible, para revisar posibles coincidencias.
+      summary: Buscar posibles duplicados
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - Pacientes y admisión
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdentityInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IdentityInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IdentityInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCandidateList'
+          description: ''
+  /api/v1/prescriptions/:
+    get:
+      operationId: api_v1_prescriptions_list
+      description: Farmacia consulta las recetas vigentes con su estado de dispensación
+        y los saldos de los medicamentos.
+      summary: Listar recetas
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - Farmacia
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPharmacyPrescriptionList'
+          description: ''
+  /api/v1/prescriptions/{id}/:
+    get:
+      operationId: api_v1_prescriptions_retrieve
+      description: Farmacia consulta una receta vigente por su identificador, con
+        sus medicamentos y saldos.
+      summary: Consultar receta
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Farmacia
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PharmacyPrescription'
+          description: ''
+  /api/v1/prescriptions/{id}/deliveries/:
+    get:
+      operationId: api_v1_prescriptions_deliveries_list
+      description: Farmacia consulta el historial de entregas firmadas de la receta
+        indicada.
+      summary: Listar entregas de una receta
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - Farmacia
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDeliveryOutputList'
+          description: ''
+    post:
+      operationId: api_v1_prescriptions_deliveries_create
+      description: Farmacia envía los identificadores de los medicamentos, las cantidades
+        y la confirmación de firma de demostración. La entrega reduce el saldo de
+        la receta vigente.
+      summary: Registrar entrega de medicamentos
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Farmacia
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeliveryInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeliveryInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryOutput'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+          description: ''
+  /api/v1/reports/encounters/:
+    get:
+      operationId: api_v1_reports_encounters_retrieve
+      description: El rol de reportes consulta los totales de atenciones, las finalizadas
+        y los diagnósticos por código entre las fechas start y end.
+      summary: Consultar reporte de atenciones
+      parameters:
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+        required: true
+      tags:
+      - Reportes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportOutput'
+          description: ''
+  /api/v1/users/:
+    get:
+      operationId: api_v1_users_list
+      description: Lista las cuentas del sistema, incluidas las desactivadas. Requiere
+        el rol de administrador.
+      summary: Listar usuarios
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - Usuarios
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUserOutputList'
+          description: ''
+    post:
+      operationId: api_v1_users_create
+      description: Requiere el rol de administrador. Envía el perfil, el rol y una
+        contraseña inicial. La cuenta nueva deberá cambiarla al iniciar sesión.
+      summary: Crear usuario
+      tags:
+      - Usuarios
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UserInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UserInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOutput'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+          description: ''
+  /api/v1/users/{id}/:
+    get:
+      operationId: api_v1_users_retrieve
+      description: Devuelve el perfil y el estado de una cuenta por su identificador.
+        Requiere el rol de administrador.
+      summary: Consultar usuario
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Usuarios
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOutput'
+          description: ''
+    delete:
+      operationId: api_v1_users_destroy
+      description: Requiere el rol de administrador. Desactiva la cuenta y conserva
+        su autoría en los registros. No puedes desactivar tu propia cuenta.
+      summary: Desactivar usuario
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Usuarios
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+          description: ''
+components:
+  schemas:
+    AttachmentOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        filename:
+          type: string
+          maxLength: 120
+        content_type:
+          type: string
+          maxLength: 40
+        size:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        digest:
+          type: string
+          maxLength: 64
+      required:
+      - content_type
+      - digest
+      - filename
+      - id
+      - size
+    BlankEnum:
+      enum:
+      - ''
+    Candidate:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        chart_number:
+          type: string
+        first_name:
+          type: string
+        last_name:
+          type: string
+        birth_date:
+          type: string
+          format: date
+        exact_document:
+          type: boolean
+        score:
+          type: number
+          format: double
+        reasons:
+          type: array
+          items:
+            type: string
+      required:
+      - birth_date
+      - chart_number
+      - exact_document
+      - first_name
+      - id
+      - last_name
+      - reasons
+      - score
+    CodeOutput:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 16
+        description:
+          type: string
+          maxLength: 500
+        edition:
+          type: string
+          maxLength: 80
+        active:
+          type: boolean
+      required:
+      - code
+      - description
+      - edition
+    ConsultationInput:
+      type: object
+      properties:
+        anamnesis:
+          type: string
+          maxLength: 8000
+        diagnoses:
+          type: array
+          items:
+            type: string
+            maxLength: 16
+            pattern: ^[A-Za-z][A-Za-z0-9.]{2,15}$
+          description: Lista de códigos CIE-10. El primero es el diagnóstico principal.
+          maxItems: 20
+          minItems: 1
+        treatment:
+          type: string
+          default: ''
+          maxLength: 5000
+        medications:
+          type: array
+          items:
+            $ref: '#/components/schemas/MedicationInput'
+        rest_days:
+          type: integer
+          maximum: 30
+          minimum: 1
+          nullable: true
+      required:
+      - anamnesis
+      - diagnoses
+    ConsultationInputRequest:
+      type: object
+      properties:
+        anamnesis:
+          type: string
+          minLength: 1
+          maxLength: 8000
+        diagnoses:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 16
+            pattern: ^[A-Za-z][A-Za-z0-9.]{2,15}$
+          description: Lista de códigos CIE-10. El primero es el diagnóstico principal.
+          maxItems: 20
+          minItems: 1
+        treatment:
+          type: string
+          default: ''
+          maxLength: 5000
+        medications:
+          type: array
+          items:
+            $ref: '#/components/schemas/MedicationInputRequest'
+        rest_days:
+          type: integer
+          maximum: 30
+          minimum: 1
+          nullable: true
+      required:
+      - anamnesis
+      - diagnoses
+    CoverageEnum:
+      enum:
+      - SIS
+      - PARTICULAR
+      type: string
+      description: |-
+        * `SIS` - SIS
+        * `PARTICULAR` - Particular
+    DeliveryInputRequest:
+      type: object
+      properties:
+        confirm_signature:
+          type: boolean
+          description: Confirma la firma de prueba de esta versión.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryItemInputRequest'
+      required:
+      - confirm_signature
+      - items
+    DeliveryItemInputRequest:
+      type: object
+      properties:
+        prescription_item_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          maximum: 100000
+          minimum: 1
+      required:
+      - prescription_item_id
+      - quantity
+    DeliveryOutput:
+      type: object
+      properties:
+        signer_id:
+          type: integer
+        signed_at:
+          type: string
+          format: date-time
+        snapshot:
+          type: object
+          additionalProperties: {}
+        digest:
+          type: string
+        id:
+          type: string
+          format: uuid
+        note_id:
+          type: string
+          format: uuid
+      required:
+      - digest
+      - id
+      - note_id
+      - signed_at
+      - signer_id
+      - snapshot
+    Detail:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
+    DiagnosisCount:
+      type: object
+      properties:
+        code:
+          type: string
+        count:
+          type: integer
+      required:
+      - code
+      - count
+    DocumentTypeEnum:
+      enum:
+      - DNI
+      - CE
+      type: string
+      description: |-
+        * `DNI` - DNI
+        * `CE` - Carné de extranjería
+    DraftOutput:
+      type: object
+      properties:
+        author_id:
+          type: integer
+        updated_at:
+          type: string
+          format: date-time
+        content:
+          $ref: '#/components/schemas/ConsultationInput'
+      required:
+      - author_id
+      - content
+      - updated_at
+    DuplicateConflict:
+      type: object
+      properties:
+        detail:
+          type: string
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/Candidate'
+      required:
+      - detail
+    EncounterOpenRequest:
+      type: object
+      properties:
+        patient_id:
+          type: string
+          format: uuid
+      required:
+      - patient_id
+    EncounterSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        patient_id:
+          type: string
+          format: uuid
+          readOnly: true
+        chart_number:
+          type: string
+        patient_name:
+          type: string
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        doctor_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        triage:
+          allOf:
+          - $ref: '#/components/schemas/Triage'
+          nullable: true
+          readOnly: true
+      required:
+      - chart_number
+      - created_at
+      - doctor_id
+      - id
+      - patient_id
+      - patient_name
+      - triage
+    ExamOrderInputRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/KindEnum'
+        description:
+          type: string
+          minLength: 1
+          maxLength: 250
+        instructions:
+          type: string
+          maxLength: 2000
+      required:
+      - description
+      - kind
+    ExamOrderOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        encounter_id:
+          type: string
+          format: uuid
+        chart_number:
+          type: string
+        kind:
+          $ref: '#/components/schemas/KindEnum'
+        description:
+          type: string
+          maxLength: 250
+        instructions:
+          type: string
+          maxLength: 2000
+        status:
+          type: string
+          readOnly: true
+        ordered_by_id:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - chart_number
+      - created_at
+      - description
+      - encounter_id
+      - id
+      - kind
+      - ordered_by_id
+      - status
+    ExamResultInputRequest:
+      type: object
+      properties:
+        confirm_signature:
+          type: boolean
+          description: Confirma la firma de prueba de esta versión.
+        interpretation:
+          type: string
+          default: ''
+          maxLength: 8000
+        files:
+          type: array
+          items:
+            type: string
+            format: binary
+          maxItems: 5
+          minItems: 1
+      required:
+      - confirm_signature
+      - files
+    ExamResultOutput:
+      type: object
+      properties:
+        signer_id:
+          type: integer
+        signed_at:
+          type: string
+          format: date-time
+        snapshot:
+          type: object
+          additionalProperties: {}
+        digest:
+          type: string
+        id:
+          type: string
+          format: uuid
+        order_id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttachmentOutput'
+      required:
+      - attachments
+      - digest
+      - id
+      - order_id
+      - signed_at
+      - signer_id
+      - snapshot
+      - version
+    IdentityInputRequest:
+      type: object
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        birth_date:
+          type: string
+          format: date
+        document_type:
+          oneOf:
+          - $ref: '#/components/schemas/DocumentTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        document_number:
+          type: string
+          maxLength: 24
+      required:
+      - birth_date
+      - first_name
+      - last_name
+    KindEnum:
+      enum:
+      - lab
+      - radiology
+      - ultrasound
+      type: string
+      description: |-
+        * `lab` - Laboratorio
+        * `radiology` - Radiología
+        * `ultrasound` - Ecografía
+    LoginInputRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          writeOnly: true
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - password
+      - username
+    LoginOutput:
+      type: object
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+        must_change_password:
+          type: boolean
+      required:
+      - access
+      - must_change_password
+      - refresh
+    MedicationInput:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        directions:
+          type: string
+          maxLength: 500
+        quantity:
+          type: integer
+          maximum: 100000
+          minimum: 1
+      required:
+      - directions
+      - name
+      - quantity
+    MedicationInputRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        directions:
+          type: string
+          minLength: 1
+          maxLength: 500
+        quantity:
+          type: integer
+          maximum: 100000
+          minimum: 1
+      required:
+      - directions
+      - name
+      - quantity
+    NoteOutput:
+      type: object
+      properties:
+        signer_id:
+          type: integer
+        signed_at:
+          type: string
+          format: date-time
+        snapshot:
+          type: object
+          additionalProperties: {}
+        digest:
+          type: string
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        encounter_id:
+          type: string
+          format: uuid
+        prescription_id:
+          type: string
+          readOnly: true
+        medications:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrescriptionOutput'
+          readOnly: true
+      required:
+      - digest
+      - encounter_id
+      - id
+      - medications
+      - prescription_id
+      - signed_at
+      - signer_id
+      - snapshot
+      - version
+    PaginatedCandidateList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Candidate'
+    PaginatedCodeOutputList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CodeOutput'
+    PaginatedDeliveryOutputList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryOutput'
+    PaginatedEncounterSummaryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EncounterSummary'
+    PaginatedExamOrderOutputList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExamOrderOutput'
+    PaginatedExamResultOutputList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExamResultOutput'
+    PaginatedNoteOutputList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/NoteOutput'
+    PaginatedPatientOutputList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientOutput'
+    PaginatedPharmacyPrescriptionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PharmacyPrescription'
+    PaginatedUserOutputList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserOutput'
+    PasswordChangeInputRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - current_password
+      - new_password
+    PatchedPatientInputRequest:
+      type: object
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        birth_date:
+          type: string
+          format: date
+        document_type:
+          oneOf:
+          - $ref: '#/components/schemas/DocumentTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        document_number:
+          type: string
+          maxLength: 24
+        sex:
+          $ref: '#/components/schemas/SexEnum'
+        nationality:
+          type: string
+          minLength: 1
+          maxLength: 80
+        education:
+          type: string
+          maxLength: 80
+        address:
+          type: string
+          minLength: 1
+          maxLength: 250
+        phone:
+          type: string
+          maxLength: 25
+        email:
+          type: string
+          format: email
+        coverage:
+          $ref: '#/components/schemas/CoverageEnum'
+        duplicate_reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    PatientInputRequest:
+      type: object
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        birth_date:
+          type: string
+          format: date
+        document_type:
+          oneOf:
+          - $ref: '#/components/schemas/DocumentTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        document_number:
+          type: string
+          maxLength: 24
+        sex:
+          $ref: '#/components/schemas/SexEnum'
+        nationality:
+          type: string
+          minLength: 1
+          maxLength: 80
+        education:
+          type: string
+          maxLength: 80
+        address:
+          type: string
+          minLength: 1
+          maxLength: 250
+        phone:
+          type: string
+          maxLength: 25
+        email:
+          type: string
+          format: email
+        coverage:
+          $ref: '#/components/schemas/CoverageEnum'
+        duplicate_reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - address
+      - birth_date
+      - coverage
+      - first_name
+      - last_name
+      - nationality
+      - sex
+    PatientOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        chart_number:
+          type: string
+          readOnly: true
+        age:
+          type: integer
+          readOnly: true
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+        birth_date:
+          type: string
+          format: date
+          readOnly: true
+        sex:
+          allOf:
+          - $ref: '#/components/schemas/SexEnum'
+          readOnly: true
+        nationality:
+          type: string
+          readOnly: true
+        education:
+          type: string
+          readOnly: true
+        address:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        coverage:
+          allOf:
+          - $ref: '#/components/schemas/CoverageEnum'
+          readOnly: true
+        document_type:
+          allOf:
+          - $ref: '#/components/schemas/DocumentTypeEnum'
+          readOnly: true
+        document_number:
+          type: string
+          readOnly: true
+      required:
+      - address
+      - age
+      - birth_date
+      - chart_number
+      - coverage
+      - document_number
+      - document_type
+      - education
+      - email
+      - first_name
+      - id
+      - last_name
+      - nationality
+      - phone
+      - sex
+    PharmacyPrescription:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        encounter_id:
+          type: string
+          format: uuid
+        patient:
+          type: object
+          additionalProperties:
+            type: string
+          readOnly: true
+        signed_at:
+          type: string
+          format: date-time
+        medications:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrescriptionOutput'
+        status:
+          type: string
+          readOnly: true
+      required:
+      - encounter_id
+      - id
+      - medications
+      - patient
+      - signed_at
+      - status
+    PrescriptionOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        directions:
+          type: string
+          maxLength: 500
+        quantity:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        dispensed:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        remaining:
+          type: integer
+          readOnly: true
+      required:
+      - directions
+      - id
+      - name
+      - quantity
+      - remaining
+    RefreshInput:
+      type: object
+      properties:
+        refresh:
+          type: string
+        access:
+          type: string
+          readOnly: true
+      required:
+      - access
+      - refresh
+    RefreshInputRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+    ReportOutput:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+        encounters:
+          type: integer
+        finished:
+          type: integer
+        diagnoses:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiagnosisCount'
+      required:
+      - diagnoses
+      - encounters
+      - end
+      - finished
+      - start
+    RoleEnum:
+      enum:
+      - admin
+      - admission
+      - triage
+      - doctor
+      - lab
+      - radiology
+      - ultrasound
+      - pharmacy
+      - reports
+      type: string
+      description: |-
+        * `admin` - Administrador de usuarios
+        * `admission` - Admisión
+        * `triage` - Triaje
+        * `doctor` - Médico
+        * `lab` - Laboratorio
+        * `radiology` - Radiología
+        * `ultrasound` - Ecografía
+        * `pharmacy` - Farmacia
+        * `reports` - Jefatura
+    SexEnum:
+      enum:
+      - female
+      - male
+      - other
+      - unknown
+      type: string
+      description: |-
+        * `female` - Femenino
+        * `male` - Masculino
+        * `other` - Otro
+        * `unknown` - Desconocido
+    StatusEnum:
+      enum:
+      - triage
+      - consultation
+      - pending_results
+      - finished
+      type: string
+      description: |-
+        * `triage` - En triaje
+        * `consultation` - En consulta
+        * `pending_results` - Resultados pendientes
+        * `finished` - Finalizada
+    TestSignatureRequest:
+      type: object
+      properties:
+        confirm_signature:
+          type: boolean
+          description: Confirma la firma de prueba de esta versión.
+      required:
+      - confirm_signature
+    TokenBlacklistRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - refresh
+    Triage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        author_id:
+          type: integer
+          readOnly: true
+        measured_at:
+          type: string
+          format: date-time
+        systolic:
+          type: integer
+          maximum: 350
+          minimum: 20
+          description: mmHg
+        diastolic:
+          type: integer
+          maximum: 250
+          minimum: 10
+          description: mmHg
+        pulse:
+          type: integer
+          maximum: 350
+          minimum: 10
+          description: latidos/min
+        respiratory_rate:
+          type: integer
+          maximum: 150
+          minimum: 1
+          description: respiraciones/min
+        temperature:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,1})?$
+          description: °C
+        oxygen_saturation:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,1})?$
+          description: '%'
+        weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          description: kg
+        height:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
+          description: cm
+      required:
+      - author_id
+      - diastolic
+      - height
+      - id
+      - measured_at
+      - oxygen_saturation
+      - pulse
+      - respiratory_rate
+      - systolic
+      - temperature
+      - weight
+    TriageRequest:
+      type: object
+      properties:
+        measured_at:
+          type: string
+          format: date-time
+        systolic:
+          type: integer
+          maximum: 350
+          minimum: 20
+          description: mmHg
+        diastolic:
+          type: integer
+          maximum: 250
+          minimum: 10
+          description: mmHg
+        pulse:
+          type: integer
+          maximum: 350
+          minimum: 10
+          description: latidos/min
+        respiratory_rate:
+          type: integer
+          maximum: 150
+          minimum: 1
+          description: respiraciones/min
+        temperature:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,1})?$
+          description: °C
+        oxygen_saturation:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,1})?$
+          description: '%'
+        weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          description: kg
+        height:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
+          description: cm
+      required:
+      - diastolic
+      - height
+      - measured_at
+      - oxygen_saturation
+      - pulse
+      - respiratory_rate
+      - systolic
+      - temperature
+      - weight
+    UserInputRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          title: Nombre de usuario
+          description: 'Requerido. 150 carácteres como máximo. Únicamente letras,
+            dígitos y @/./+/-/_ '
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        first_name:
+          type: string
+          minLength: 1
+          title: Nombre
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          title: Apellidos
+          maxLength: 150
+        birth_date:
+          type: string
+          format: date
+        nationality:
+          type: string
+          minLength: 1
+          maxLength: 80
+        education:
+          type: string
+          minLength: 1
+          maxLength: 80
+        address:
+          type: string
+          minLength: 1
+          maxLength: 250
+        phone:
+          type: string
+          minLength: 1
+          maxLength: 25
+        email:
+          type: string
+          format: email
+          minLength: 1
+          title: Dirección de correo electrónico
+          maxLength: 254
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        specialty:
+          type: string
+          maxLength: 100
+        cmp:
+          type: string
+          pattern: ^[0-9]{1,16}$
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - address
+      - birth_date
+      - education
+      - email
+      - first_name
+      - last_name
+      - nationality
+      - password
+      - phone
+      - role
+      - username
+    UserOutput:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+          title: Nombre de usuario
+          description: 'Requerido. 150 carácteres como máximo. Únicamente letras,
+            dígitos y @/./+/-/_ '
+        first_name:
+          type: string
+          readOnly: true
+          title: Nombre
+        last_name:
+          type: string
+          readOnly: true
+          title: Apellidos
+        birth_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        nationality:
+          type: string
+          readOnly: true
+        education:
+          type: string
+          readOnly: true
+        address:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+          title: Dirección de correo electrónico
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        specialty:
+          type: string
+          readOnly: true
+        cmp:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Activo
+          description: Indica si el usuario debe ser tratado como activo. Desmarque
+            esta opción en lugar de borrar la cuenta.
+        age:
+          type: integer
+          nullable: true
+          readOnly: true
+        must_change_password:
+          type: boolean
+          readOnly: true
+      required:
+      - address
+      - age
+      - birth_date
+      - cmp
+      - education
+      - email
+      - first_name
+      - id
+      - is_active
+      - last_name
+      - must_change_password
+      - nationality
+      - phone
+      - role
+      - specialty
+      - username
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+tags:
+- name: Autenticación y sesión
+- name: Usuarios
+- name: Pacientes y admisión
+- name: Atenciones y triaje
+- name: Consulta clínica
+- name: Catálogo CIE-10
+- name: Exámenes y resultados
+- name: Farmacia
+- name: Documentos PDF
+- name: Exportación FHIR
+- name: Reportes
